@@ -10,28 +10,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect app directory and build
+      - name: Build App
         run: |
-          echo "=== Содержимое папки app ==="
-          find app -maxdepth 3
-          
-          PROJ=$(find app -name "*.xcodeproj" | head -n 1)
-          MK=$(find app -name "Makefile" | head -n 1)
-          SH=$(find app -name "*.sh" | head -n 1)
+          echo "=== Цели в Makefile ==="
+          cat Makefile
 
-          if [ -n "$PROJ" ]; then
-            echo "Сборка через Xcode: $PROJ"
-            xcodebuild -project "$PROJ" -configuration Release CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO SYMROOT=$(pwd)/app_build
-          elif [ -n "$MK" ]; then
-            echo "Сборка через Makefile: $MK"
-            make -C "$(dirname "$MK")"
-          elif [ -n "$SH" ]; then
-            echo "Сборка через скрипт: $SH"
-            chmod +x "$SH"
-            cd "$(dirname "$SH")" && ./"$(basename "$SH")"
+          if grep -q "^app:" Makefile; then
+            echo "Запускаем make app"
+            make app
           else
-            echo "Проект не найден внутри app/, пробуем корневой Makefile"
-            make all
+            echo "Собираем app/Main.mm напрямую"
+            mkdir -p "build/Ath10k Connectivity.app/Contents/MacOS"
+            xcrun clang++ -std=c++17 -O2 -arch x86_64 -arch arm64 \
+              -framework Cocoa -framework IOKit -framework Foundation \
+              app/Main.mm -o "build/Ath10k Connectivity.app/Contents/MacOS/Ath10k Connectivity"
           fi
 
       - name: Upload App Artifact
@@ -40,4 +32,5 @@ jobs:
           name: Ath10k-Connectivity-App
           path: |
             **/*.app
-            !Ath10kMac.kext/**
+            !**/Ath10kMac.kext/**
+
