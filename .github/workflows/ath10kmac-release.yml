@@ -12,19 +12,8 @@ jobs:
 
       - name: Build App
         run: |
-          echo "=== Цели в Makefile ==="
-          cat Makefile
-
-          if grep -q "^app:" Makefile; then
-            echo "Запускаем make app"
-            make app
-          else
-            echo "Собираем app/Main.mm напрямую"
-            mkdir -p "build/Ath10k Connectivity.app/Contents/MacOS"
-            xcrun clang++ -std=c++17 -O2 -arch x86_64 -arch arm64 \
-              -framework Cocoa -framework IOKit -framework Foundation \
-              app/Main.mm -o "build/Ath10k Connectivity.app/Contents/MacOS/Ath10k Connectivity"
-          fi
+          chmod +x scripts/build-connectivity.sh
+          make app
 
       - name: Upload App Artifact
         uses: actions/upload-artifact@v4
