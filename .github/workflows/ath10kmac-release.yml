@@ -1,3 +1,14 @@
+name: Build Ath10k App
+
+on:
+workflow_dispatch:
+
+jobs:
+build-app:
+runs-on: macos-latest
+steps:
+- name: Checkout repository
+uses: actions/checkout@v4
   - name: Build App
     run: |
       cd app
