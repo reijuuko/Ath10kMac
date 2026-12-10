@@ -10,17 +10,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build App
+      - name: Inspect app directory and build
         run: |
-          cd app
-          if [ -f "Makefile" ]; then
-            make
+          echo "=== Содержимое папки app ==="
+          find app -maxdepth 3
+          
+          PROJ=$(find app -name "*.xcodeproj" | head -n 1)
+          MK=$(find app -name "Makefile" | head -n 1)
+          SH=$(find app -name "*.sh" | head -n 1)
+
+          if [ -n "$PROJ" ]; then
+            echo "Сборка через Xcode: $PROJ"
+            xcodebuild -project "$PROJ" -configuration Release CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO SYMROOT=$(pwd)/app_build
+          elif [ -n "$MK" ]; then
+            echo "Сборка через Makefile: $MK"
+            make -C "$(dirname "$MK")"
+          elif [ -n "$SH" ]; then
+            echo "Сборка через скрипт: $SH"
+            chmod +x "$SH"
+            cd "$(dirname "$SH")" && ./"$(basename "$SH")"
           else
-            xcodebuild -configuration Release SYMROOT=$(pwd)/build
+            echo "Проект не найден внутри app/, пробуем корневой Makefile"
+            make all
           fi
 
       - name: Upload App Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Ath10k-Connectivity-App
-          path: app/**/*.app
+          path: |
+            **/*.app
+            !Ath10kMac.kext/**
